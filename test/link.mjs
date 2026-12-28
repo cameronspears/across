@@ -81,8 +81,22 @@ if (expect === 'none') {
   r.msg = text;
 } else {
   await pages.recv.waitForSelector('#go:not([hidden])', { timeout: 30_000 });
+  if (process.env.BLOCK_DOWNLOAD) {
+    // Simulate a browser refusing to load the first download frame.
+    await pages.recv.evaluate(() => {
+      const append = document.body.append;
+      document.body.append = function (...nodes) {
+        if (nodes[0]?.tagName !== 'IFRAME') return append.apply(this, nodes);
+        document.body.append = append;
+      };
+    });
+    await pages.recv.click('#go');
+    await pages.recv.waitForFunction(() => document.querySelector('#msg').textContent.includes('Try Download again'));
+    check(await pages.recv.$eval('#go', (button) => !button.disabled), 'blocked download can retry');
+  }
   ready = Date.now() - t0;
   r = await download(pages.recv, bytes, 600_000);
+  if (process.env.BLOCK_DOWNLOAD) check(r.msg === 'Check Downloads.', 'browser download confirmed');
   const saved = await waitFile(path.join(out, path.basename(file)), bytes);
   const got = saved ? sha(path.join(out, path.basename(file))) : 'missing';
   check(got === want, `sha ${got}, want ${want}`);

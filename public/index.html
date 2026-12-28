@@ -1544,20 +1544,45 @@ async function openSink(meta, onCancel) {
     // stream straight into a normal browser download
     const id = rid(20);
     const { port1, port2 } = new MessageChannel();
-    await new Promise((ok) => {
-      port1.onmessage = (e) => (e.data === 'ready' ? ok() : e.data === 'cancel' && onCancel());
-      sw.postMessage({ type: 'register', id, name: meta.name, size: meta.size }, [port2]);
-    });
     const frame = document.createElement('iframe');
     frame.hidden = true;
     frame.src = `dl/${id}/${encodeURIComponent(meta.name)}`;
-    document.body.append(frame);
+    // Registering the stream doesn't mean the browser requested it. Keep the
+    // sender waiting until it does, so a blocked download can be retried.
+    function waitFor(message, send) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(message === 'received'
+          ? 'Check Downloads. If the file is missing, reopen the link.'
+          : 'The browser didn’t start the download. Try Download again.')), 15000);
+        port1.onmessage = ({ data }) => {
+          if (data !== message && data !== 'cancel') return;
+          clearTimeout(timer);
+          port1.onmessage = ({ data }) => { if (data === 'cancel') onCancel(); };
+          if (data === 'cancel') reject(new DOMException('Cancelled', 'AbortError'));
+          else resolve();
+        };
+        try { send(); } catch (error) { clearTimeout(timer); reject(error); }
+      });
+    }
+    const abort = () => { port1.postMessage('abort'); port1.close(); frame.remove(); };
+    try {
+      await waitFor('ready', () => sw.postMessage({ type: 'register', id, name: meta.name, size: meta.size }, [port2]));
+      await waitFor('requested', () => document.body.append(frame));
+    } catch (error) {
+      abort();
+      throw error;
+    }
     const ping = setInterval(() => sw.postMessage({ type: 'ping' }), 10_000); // Firefox reaps idle workers
-    const stop = () => { clearInterval(ping); setTimeout(() => frame.remove(), 60_000); };
     return {
+      download: true,
       write: (ab) => port1.postMessage(ab, [ab]),
-      close: async () => { port1.postMessage('end'); stop(); },
-      abort: () => { port1.postMessage('abort'); stop(); },
+      close: async () => {
+        await waitFor('received', () => port1.postMessage('end'));
+        clearInterval(ping);
+        port1.close();
+        setTimeout(() => frame.remove(), 60_000);
+      },
+      abort: () => { clearInterval(ping); abort(); },
     };
   }
   if (mode === 'fs') {
@@ -1878,15 +1903,17 @@ async function receive(pass) {
       if (phase !== 'receiving') return;
       if (zin || got !== meta.size) return reject(`The transfer stopped at ${size(got)} of ${size(meta.size)}.`);
       const blob = await sink.close();
+      if (phase !== 'receiving') return;
       phase = 'done';
       const took = performance.now() - began;
-      track('transfer_completed', { role: 'receiver', via, route, size: meta.size, ms: took, mbps: mbps(meta.size, took), saved: blob ? 'download' : 'disk' });
+      track('transfer_completed', { role: 'receiver', via, route, size: meta.size, ms: took, mbps: mbps(meta.size, took), saved: blob || sink.download ? 'download' : 'disk' });
       stayAwake(false);
       $('#r-note').textContent = '';
       xfer.label('Received.', 'done');
       xfer.set(meta.size, meta.size);
       celebrate($('#r-card'));
       dc.send(JSON.stringify({ t: 'got' }));
+      if (sink.download) return say('Check Downloads.');
       if (!blob) return say('Saved.');
       const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: meta.name, textContent: 'Save file' });
       const type = MEDIA[meta.name.split('.').pop().toLowerCase()];
@@ -1910,6 +1937,7 @@ async function receive(pass) {
   $('#go').onclick = async () => {
     if (phase !== 'ready') return;
     phase = 'saving';
+    say('');
     $('#go').disabled = $('#hide').disabled = true;
     let opened;
     try {

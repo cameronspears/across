@@ -13,16 +13,24 @@ self.addEventListener('message', (e) => {
   const stream = new ReadableStream({
     start(controller) {
       port.onmessage = ({ data }) => {
-        if (data === 'end') controller.close();
-        else if (data === 'abort') controller.error(new Error('transfer aborted'));
-        else controller.enqueue(new Uint8Array(data));
+        if (data === 'abort') {
+          pending.delete(msg.id);
+          controller.error(new Error('transfer aborted'));
+          port.close();
+        } else if (data === 'end') {
+          controller.close();
+          port.postMessage('received');
+          port.close();
+        } else controller.enqueue(new Uint8Array(data));
       };
     },
     cancel() {
+      pending.delete(msg.id);
       port.postMessage('cancel');
+      port.close();
     },
   });
-  pending.set(msg.id, { stream, name: msg.name, size: msg.size });
+  pending.set(msg.id, { stream, port, name: msg.name, size: msg.size });
   port.postMessage('ready');
 });
 
@@ -38,4 +46,5 @@ self.addEventListener('fetch', (e) => {
       'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(entry.name)}`,
     },
   }));
+  entry.port.postMessage('requested');
 });
