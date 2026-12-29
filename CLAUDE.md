@@ -1,11 +1,11 @@
 # Across
 
-P2P browser file transfer, live at https://acrossfile.com (Vercel project `cameronspears-projects/across`; the old file-transfer-tan-alpha.vercel.app still serves it). README.md explains how it works; decisions.tsv logs past design decisions, so add a row for new ones.
+P2P browser file transfer, live at https://acrossfile.com (Vercel project `cameronspears-projects/across`; the old Vercel address forwards page visits to acrossfile.com). README.md explains how it works; decisions.tsv logs past design decisions, so add a row for new ones.
 
 ## Layout
 - `public/index.html`: the whole UI (HTML, CSS, JS in one file).
 - `api/`: Vercel functions (`signal`, `ice`, `guard`). `lib/`: shared server code; `lib/headers.js` builds the CSP.
-- `vercel.ts`: config (headers, www → apex redirect). `worker/`: Cloudflare cron that pings `/api/guard`.
+- `vercel.ts`: config (headers and a fallback redirect for www). `worker/`: Cloudflare cron that pings `/api/guard`.
 - `test/`: puppeteer-core and shell tests.
 
 ## Rules

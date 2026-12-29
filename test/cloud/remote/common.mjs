@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import puppeteer from 'puppeteer-core';
 
-export const SITE = 'https://file-transfer-tan-alpha.vercel.app';
+export const SITE = 'https://acrossfile.com';
 export const HOME = '/vercel/sandbox';
 
 export const launch = (args = []) => puppeteer.launch({

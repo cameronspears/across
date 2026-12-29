@@ -12,7 +12,7 @@ if [ ! -s chrome-path.txt ]; then
 fi
 # the credential lasts 8 hours; mint again after 7
 if [ ! -s ice.json ] || [ $(( $(date +%s) - $(stat -c %Y ice.json) )) -gt 25200 ]; then
-  curl -fsS https://file-transfer-tan-alpha.vercel.app/api/ice -o ice.json.new && mv ice.json.new ice.json
+  curl -fsS https://acrossfile.com/api/ice -o ice.json.new && mv ice.json.new ice.json
   date -u +%FT%TZ >> mints.log
 fi
 echo "chrome $(cat chrome-path.txt)"

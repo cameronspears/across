@@ -8,4 +8,4 @@ crons = ["* * * * *"]
 
 [vars]
 # The app's production origin, such as "https://file-transfer.example.com". No path, no secrets.
-APP_URL = "https://file-transfer-tan-alpha.vercel.app"
+APP_URL = "https://acrossfile.com"
