@@ -5,7 +5,7 @@
 // request mints, every live credential is revoked exactly once, and a failed revoke is retried after its claim;
 // with usage unreadable it refuses and revokes nothing, until queries have failed for 5 minutes.
 import { iceInstance, guardInstance, stub } from './ice-env.mjs';
-import { sleep } from './lib.mjs';
+import { setTimeout as sleep } from 'node:timers/promises';
 
 const [project, store] = process.argv.slice(2);
 const failures = [];
@@ -89,15 +89,43 @@ expect(live.slice(3, 9).every((u) => calls(u) === 1), `each credential whose rev
 expect(s.revokes.every((u) => live.includes(u)), `nothing revoked that was not handed out: ${s.revokes.filter((u) => !live.includes(u)).length}`);
 
 await sleep(CLAIM_MS + 500);
-replies = await guard(20);
+// A claim excludes duplicate revokes, but the credential is still live until
+// the provider confirms success. Hold that retry while other checks take snapshots.
+const closed = { state: 'closed', usedGB: 900, budgetGB: 900, todayGB: 0, dailyGB: 60 };
+const originalFetch = globalThis.fetch;
+let started, release;
+const pending = new Promise(resolve => { started = resolve; });
+const resume = new Promise(resolve => { release = resolve; });
+globalThis.fetch = async (url, init) => {
+  if (String(url).endsWith(`/credentials/${encodeURIComponent(live[3])}/revoke`)) {
+    globalThis.fetch = originalFetch; // a duplicate attempt must reach the stub and fail the count check
+    started();
+    await resume;
+  }
+  return originalFetch(url, init);
+};
+const retry = g();
+try {
+  await Promise.race([pending, retry.then(() => { throw Error('guard finished without retrying'); })]);
+  replies = await guard(19);
+  expect(reports(replies, { ...closed, live: 6 }) && replies.every(r => r.body.revoked === 0),
+    `while the retry is pending, all 19 observers report closed with 6 live: ${answers(replies)}`);
+} finally {
+  globalThis.fetch = originalFetch;
+  release();
+}
+const completed = await retry;
+expect(reports([completed], { ...closed, live: 5 }) && completed.body.revoked === 1,
+  `the successful retry reports closed with 5 live: ${answers([completed])}`);
+replies.push(completed);
 s = await stub('state');
-expect(reports(replies, { state: 'closed', usedGB: 900, budgetGB: 900, todayGB: 0, dailyGB: 60, live: 5 }), `every guard call reports closed at 900 of 900 GB with 5 live: ${answers(replies)}`);
 expect(revokedBy(replies) === 1 && calls(live[3]) === 2, `20 concurrent guard calls retry the revoke that failed once and report 1 revoked between them: ${revokedBy(replies)} reported, ${calls(live[3])} calls`);
 expect(live.slice(4, 9).every((u) => calls(u) === 2), `each revoke that still fails is retried exactly once: ${live.slice(4, 9).map(calls).join('')}`);
 expect(s.usageQueries.length === 2, `no usage query while the closed reading is fresh: ${s.usageQueries.length - 2}`);
 const settled = s.revokes.length;
 replies = (await Promise.all([guard(5), ice(5, 220)])).flat();
 s = await stub('state');
+expect(reports(replies.slice(0, 5), { ...closed, live: 5 }), 'all subsequent checks agree on 5 live');
 expect(replies.every((r) => (r.body.state ? r.body.revoked === 0 : r.status === 503)) && s.revokes.length === settled && s.mints.length === 30,
   `calling again inside the claim is a no-op: ${s.revokes.length - settled} revoke calls, ${s.mints.length - 30} mints`);
 

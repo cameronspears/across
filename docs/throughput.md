@@ -64,3 +64,18 @@ The last three cases simulate missing CompressionStream, missing Worker and
 a failed worker job. Run the error case on a machine with at least four
 logical CPUs and a locally available worker script. The harness rejects
 nonempty ICE server lists. Stop both dev servers when finished.
+
+## Two-device Wi-Fi follow-up
+
+1. Put two authorized devices on the same Wi-Fi, hold placement fixed, and
+   record their models, browsers, link rates and channel. Stop competing traffic.
+2. With iperf3 available, run `iperf3 -s -B <LAN-IP>` on B. On A run
+   `iperf3 -c <LAN-IP> -t 15`, then repeat with `-R`. Record receiver
+   goodput for three pairs and stop the server.
+3. Use secure test origins serving the baseline and candidate with relay off.
+   Verify the selected WebRTC pair is host-to-host. Alternate builds for at
+   least three pairs in both directions with the same 256 MiB random file
+   and the same 256 MiB text file. Check SHA-256 after every download.
+4. Report median and range from Download to disk completion, plus setup
+   separately. Compare random-file Mbit/s to same-direction TCP goodput.
+   Report compressed bytes and original bytes separately for text.

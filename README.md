@@ -211,7 +211,7 @@ At the budget, the guard stops handing out credentials and revokes every unexpir
 | `budgetGB` | `RELAY_BUDGET_GB`. |
 | `todayGB` | TURN traffic so far this UTC day in the reading. `null` when the state is `unknown`. |
 | `dailyGB` | `RELAY_DAILY_GB`. |
-| `live` | Credentials the guard handed out that have neither expired nor been revoked. |
+| `live` | Unexpired credentials still tracked when this call checks the count. A concurrent revocation remains in the count until it succeeds. |
 | `revoked` | Credentials this call revoked. |
 
 `/api/guard` needs no secret. A caller can only make it run the check that the next visitor would run anyway. Under the budget, with a reading from the last minute, a call costs 2 Redis commands and no Cloudflare call.
