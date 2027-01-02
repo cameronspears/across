@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#fafafa">
+<meta name="theme-color" content="#f6f3ff">
 <title>Send large files free, no signup or upload | Across</title>
 <meta name="description" content="Send large files straight from your browser to theirs. Free, end-to-end encrypted and peer-to-peer, with no account and nothing stored on a server.">
 <link rel="canonical" href="https://acrossfile.com/">
@@ -37,18 +37,19 @@
   --spring-soft:linear(0,.06 4%,.24 9%,.53 16%,.83 25%,1.01 34%,1.04 41%,1.03 49%,1.005 62%,1);
   --out:cubic-bezier(.23,1,.32,1);
   color-scheme:light;
-  --bg:#f4f4f4;
-  --strong:oklch(14% 0 0);--text:oklch(25% 0 0);--muted:oklch(43% 0 0);
+  --bg:#f6f3ff;
+  --pink:#ff54bd;--lime:#c2fa56;--lilac:#b79aff;--gold:#ffcf3e;
+  --strong:#201536;--text:#312745;--muted:#534b63;
   --rule:oklch(0% 0 0 / .23);--fill:oklch(0% 0 0 / .045);--fill-hover:oklch(0% 0 0 / .075);
-  --accent:var(--strong);--accent-hover:oklch(28% 0 0);--on-accent:oklch(99.5% 0 0);
+  --accent:var(--pink);--accent-hover:#ff81ce;--on-accent:var(--strong);
   --bad:oklch(55% .18 25);
   --glass:white;--glass-strong:white;--glass-edge:white;--glass-rim:var(--strong);
   --glass-shadow:5px 6px 0 var(--strong);
   --sheen:#f5f5f5;
   --press-shadow:inset 0 0 0 1px var(--strong),2px 3px 0 var(--strong);
   --press-shadow-down:inset 0 0 0 1px var(--strong);
-  --primary-shadow:0 0 0 2px white,0 0 0 4px var(--strong),3px 5px 0 2px var(--strong);
-  --primary-shadow-down:0 0 0 2px white,0 0 0 4px var(--strong);
+  --primary-shadow:0 0 0 2px var(--strong),3px 5px 0 2px var(--strong);
+  --primary-shadow-down:0 0 0 2px var(--strong);
   --switch-off:#737373;
   --blur:none;
 }
@@ -97,11 +98,11 @@ h1{margin:0;color:var(--strong);font-weight:300;font-size:clamp(34px,6.4vw,52px)
   transition:transform .35s var(--spring),background-color .15s var(--out),box-shadow .25s var(--out),opacity .2s var(--out)}
 .btn svg{width:16px;height:16px;flex:none}
 .primary,#msg button{background:var(--accent);color:var(--on-accent);box-shadow:var(--primary-shadow)}
-.ghost,#msg a{background:var(--glass-strong);color:var(--strong);box-shadow:inset 0 0 0 1px var(--glass-rim),var(--press-shadow);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ghost,#msg a{background:var(--lime);color:var(--strong);box-shadow:inset 0 0 0 1px var(--glass-rim),var(--press-shadow);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 @media (hover:hover) and (pointer:fine){
   .btn:hover,#msg button:hover,#msg a:hover{transform:translateY(-1px)}
   .primary:hover,#msg button:hover{background:var(--accent-hover)}
-  .ghost:hover,#msg a:hover{background:var(--glass)}
+  .ghost:hover,#msg a:hover{background:#d8ff8c}
 }
 .btn:active,.btn.down{transform:translateY(1px) scale(.97);transition-duration:.08s}
 .primary:active,.primary.down,#msg button:active{box-shadow:var(--primary-shadow-down)}
@@ -136,7 +137,7 @@ h1{margin:0;color:var(--strong);font-weight:300;font-size:clamp(34px,6.4vw,52px)
 .tile svg{width:22px;height:22px;grid-area:1/1;transition:opacity .25s var(--out),transform .45s var(--spring)}
 .tile .ok{opacity:0;transform:scale(.6)}
 .tile .ok path{stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .4s var(--out) .1s}
-.done .tile{background:var(--accent);color:var(--on-accent)}
+.done .tile{background:var(--lime);color:var(--on-accent)}
 .done .tile .doc{opacity:0;transform:scale(.6)}
 .done .tile .ok{opacity:1;transform:none}
 .done .tile .ok path{stroke-dashoffset:0}
@@ -233,8 +234,8 @@ h1{margin:0;color:var(--strong);font-weight:300;font-size:clamp(34px,6.4vw,52px)
   transition:background-color .25s var(--out);touch-action:manipulation}
 #hide::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:999px;background:oklch(100% 0 0);
   box-shadow:0 1px 2px oklch(0% 0 0 / .25),0 3px 8px -2px oklch(0% 0 0 / .25);transition:transform .5s var(--spring),width .25s var(--out)}
-#hide:checked{background:var(--accent)}
-#hide:checked::after{background:var(--on-accent);transform:translateX(18px)}
+#hide:checked{background:var(--strong)}
+#hide:checked::after{background:var(--lime);transform:translateX(18px)}
 #hide:active::after{width:28px}
 #hide:checked:active::after{transform:translateX(12px)}
 #hide:disabled{opacity:.4;cursor:default}
@@ -267,6 +268,7 @@ h1{margin:0;color:var(--strong);font-weight:300;font-size:clamp(34px,6.4vw,52px)
 .bar{background:var(--bg);border-bottom:2px solid var(--strong)}
 .bar .wrap{height:64px}
 .mark{font-size:25px;font-weight:900;letter-spacing:-.055em;gap:8px}
+.mark path{fill:var(--lime)}
 .mark svg{width:30px;height:30px;transform:rotate(-8deg)}
 .bar small{font-weight:600;color:var(--strong)}
 .wrap{max-width:904px;padding-inline:max(22px,env(safe-area-inset-left)) max(22px,env(safe-area-inset-right))}
@@ -281,7 +283,7 @@ h1.small{line-height:1.02}
 h1 span{display:block;font-size:1.29em}
 .lead{color:var(--text);max-width:29em;line-height:1.42;text-wrap:balance}
 .drop{margin-top:30px;padding:32px 16px 36px;gap:2px;overflow:hidden}
-.drop::before{border:2px dashed #888;border-radius:9px;inset:10px}
+.drop::before{border:2px dashed #9987bf;border-radius:9px;inset:10px}
 .drop-title{font-size:clamp(23px,4vw,32px);letter-spacing:-.045em;line-height:1.15}
 .drop-sub{font-size:15px}
 .drop .btn{margin-top:15px;height:48px;padding-inline:25px;font-size:16px}
@@ -296,7 +298,7 @@ h1 span{display:block;font-size:1.29em}
 }
 .dragging .courier{transform:translateY(14px) rotate(10deg)}
 .dragging .drop::before{border-color:var(--strong);inset:6px}
-.dragging .drop{background:#e8e8e8}
+.dragging .drop{background:#edffca;--sheen:#f8ffe9}
 .enter{display:flex;align-items:center;justify-content:center;gap:12px 24px;flex-wrap:wrap;margin:32px 0}
 .enter .label{margin:0;color:var(--text);font-size:15px}
 .enter b,.pref b,.file-text b,.xfer b{font-weight:750}
@@ -306,10 +308,10 @@ h1 span{display:block;font-size:1.29em}
 #code-msg{flex-basis:100%;text-align:center;margin:0}
 .facts{border-top:1px solid var(--rule);padding-top:22px}
 .facts svg{color:var(--strong);width:20px;height:20px}
-.tile{border:2px solid var(--strong);transform:rotate(-5deg);background:white}
+.tile{border:2px solid var(--strong);transform:rotate(-5deg);background:var(--lilac)}
 .done .tile{transform:rotate(6deg)}
 .track{height:10px;border-radius:8px}
-.xfer[data-state=live] .track i{background:repeating-linear-gradient(-55deg,#111 0 8px,#666 8px 11px)}
+.xfer[data-state=live] .track i{background:repeating-linear-gradient(-55deg,#5325ac 0 8px,#8650ed 8px 11px)}
 .code{font-size:clamp(26px,7vw,38px);letter-spacing:.075em}
 @media(max-width:760px){
   .intro{grid-template-columns:64% 36%}
@@ -363,26 +365,26 @@ h1 span{display:block;font-size:1.29em}
   <defs><pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><circle cx="2" cy="2" r="1.25" fill="currentColor" stroke="none"/></pattern></defs>
   <!-- A sheet in flight, trailing a striped scarf -->
   <path fill="none" d="M10 156l69-13m-47-19 84-16m-41-12 37-7M83 178l46-10M23 180l20-4"/>
-  <path d="M160 141C106 107 93 195 44 143l16 1-1-20c34 30 49-38 102-13Z"/>
+  <path fill="var(--gold)" d="M160 141C106 107 93 195 44 143l16 1-1-20c34 30 49-38 102-13Z"/>
   <path fill="currentColor" d="M77 129q7 15-7 30l15 1q11-16 5-37Zm24-13q9 11 6 34l14-8q0-23-8-31Z"/>
   <g transform="rotate(-12 200 115)">
     <path fill="currentColor" d="M150 44h92l35 34-22 114H130Z"/>
-    <path d="M143 37h92l36 35-24 114H118Z"/>
+    <path fill="var(--pink)" d="M143 37h92l36 35-24 114H118Z"/>
     <path fill="url(#dots)" stroke="none" d="M144 39h49q-47 89 1 145h-74Z"/>
-    <path d="M235 37l-7 35h43Z"/>
+    <path fill="var(--lime)" d="M235 37l-7 35h43Z"/>
     <path fill="currentColor" d="M228 73l26 1-28 7Z"/>
     <g stroke-width="3">
       <ellipse cx="196" cy="98" rx="15" ry="25"/>
       <ellipse cx="225" cy="98" rx="14" ry="25"/>
       <g fill="currentColor"><ellipse cx="203" cy="100" rx="6" ry="13"/><ellipse cx="231" cy="100" rx="6" ry="13"/></g>
       <path fill="currentColor" d="M174 127q32 18 61-3c-10 40-50 40-61 3Z"/>
-      <path d="M188 148q12-11 27 1-13 10-27-1Z"/>
+      <path fill="var(--gold)" d="M188 148q12-11 27 1-13 10-27-1Z"/>
       <path d="M163 131q3-9 13-11m61-1 5 6"/>
     </g>
-    <path class="wing" d="M151 109C113 107 88 64 76 77q-8 10 20 32-27-11-27 2 0 11 34 19-29-1-22 11 11 15 62 2"/>
+    <path class="wing" fill="var(--lilac)" d="M151 109C113 107 88 64 76 77q-8 10 20 32-27-11-27 2 0 11 34 19-29-1-22 11 11 15 62 2"/>
     <path fill="none" stroke-width="2.5" d="M111 108l18 10m-14 2 17 6m-20 4 14 2"/>
   </g>
-  <g fill="currentColor" stroke-width="2">
+  <g fill="var(--gold)" stroke-width="2.5">
     <path d="M94 14q0 22 20 24-20 0-24 23 0-21-20-24 20 0 24-23ZM303 90q0 17 15 19-16 2-19 21 0-17-15-19 16-3 19-21ZM68 192l2 11 10 3-11 2-4 11-1-11-11-3 11-2Z"/>
   </g>
   <path d="M263 36l13-19m3 28 27-14m-20 28 13-2M294 165l-5 18m-7-10 20 2"/>

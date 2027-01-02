@@ -10,7 +10,7 @@ P2P browser file transfer, live at https://acrossfile.com (Vercel project `camer
 
 ## Rules
 - Strict CSP: `default-src 'none'`, script and style allowed by hash of the inline blocks. No inline `style` attributes (use `el.style` in JS), no webfonts, images only as `data:`.
-- Light theme only, black and white. One dark action per screen; check the page still reads when blurred.
+- Light theme with bright accents and dark ink. One primary action per screen; check the page still reads when blurred.
 - Never print `.env.local` values.
 - Production deploys need the owner's OK. Always run them from the repo root: `vercel deploy --prod --yes`. Then check `curl -s https://acrossfile.com/ | shasum` matches `shasum public/index.html`.
 - Vercel Hobby plan: non-commercial use only.
