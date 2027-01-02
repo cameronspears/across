@@ -17,6 +17,7 @@ const html = Object.fromEntries(readdirSync(new URL('./public', import.meta.url)
 const pages = {
   ...Object.fromEntries(Object.entries(html).map(([path, body]) => [path, { type: 'text/html; charset=utf-8', body }])),
   '/favicon.ico': { type: 'image/x-icon', body: read('./public/favicon.ico') },
+  '/deflate.js': { type: 'text/javascript; charset=utf-8', body: read('./public/deflate.js') },
   '/sw.js': { type: 'text/javascript; charset=utf-8', body: read('./public/sw.js') },
   '/logo.svg': { type: 'image/svg+xml', body: read('./public/logo.svg') },
   '/apple-touch-icon.png': { type: 'image/png', body: read('./public/apple-touch-icon.png') },

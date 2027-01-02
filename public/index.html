@@ -1453,8 +1453,10 @@ const ZIP = (() => {
   }
 })();
 
-const deflate = async (bytes) =>
-  new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+const deflate = async bytes => {
+  const stream = new ReadableStream({ start(c) { c.enqueue(bytes); c.close(); } });
+  return new Uint8Array(await new Response(stream.pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+};
 
 // Each block goes out raw, or deflated (announced by a z message) when the receiver accepts that, a
 // sample of the block shrinks, and the link isn't faster than the compressor. Most links are slower
@@ -1473,37 +1475,85 @@ async function pump(dc, file, chunk, sent, zip) {
     last = { at, drained, buffered };
   }, 250);
 
+  // While the page deflates one block, prepare its successor on another core.
+  // At most one worker request is outstanding. A failed worker leaves the original
+  // File available for the normal path, without having to clone a block.
+  let worker, ready = false, pending, draining = false;
+  function lookAhead(at) {
+    // During backpressure the previous block is still live, so both slots are full.
+    if (draining || at >= file.size || worker === null || (navigator.hardwareConcurrency || 1) < 4) return;
+    try {
+      // Never make a transfer wait for an extra HTTP request.
+      if (!worker) {
+        worker = new Worker('/deflate.js');
+        worker.onmessage = () => { ready = true; };
+      }
+      if (!ready) return;
+      pending = new Promise(resolve => {
+        worker.onmessage = e => resolve(e.data);
+        worker.onerror = worker.onmessageerror = () => resolve(null);
+      });
+      worker.postMessage({ part: file.slice(at, at + BLOCK), probe: PROBE });
+    } catch {
+      worker?.terminate();
+      worker = pending = null;
+    }
+  }
+
   async function prepare(at) {
-    const raw = new Uint8Array(await file.slice(at, at + BLOCK).arrayBuffer());
-    if (!zip || !ZIP || (zipRate && linkRate > zipRate * 0.9)) return { raw };
+    const part = file.slice(at, at + BLOCK);
+    const raw = new Uint8Array(await part.arrayBuffer());
+    if (raw.length !== part.size) throw new Error('Incomplete file read');
+    if (!zip || !ZIP || (zipRate && linkRate > zipRate * 0.9)) return raw;
     const probe = raw.subarray(0, PROBE);
-    if ((await deflate(probe)).length > probe.length * 0.9) return { raw };
+    if ((await deflate(probe)).length > probe.length * 0.9) return raw;
+    lookAhead(at + BLOCK);
     const t = performance.now();
     const packed = await deflate(raw);
     zipRate = (raw.length * 1000) / (performance.now() - t);
-    return packed.length < raw.length * 0.9 ? { raw, packed } : { raw };
+    return packed.length < raw.length * 0.9 ? packed : raw;
+  }
+
+  async function send(data, length) {
+    const packed = data.length < length;
+    sent.scale = length / data.length;
+    if (packed) dc.send(JSON.stringify({ t: 'z', n: data.length, raw: length }));
+    for (let i = 0; i < data.length; i += chunk) {
+      if (dc.bufferedAmount > HIGH) {
+        draining = true;
+        await drained(dc);
+        draining = false;
+      }
+      const piece = data.subarray(i, i + chunk);
+      dc.send(piece);
+      wire += piece.length;
+      sent.n += piece.length * sent.scale;
+    }
   }
 
   try {
-    let off = 0, next = prepare(0);
-    while (off < file.size) {
-      const { raw, packed } = await next;
-      const end = off + raw.length;
-      next = end < file.size ? prepare(end) : null;
-      const data = packed ?? raw;
-      sent.scale = raw.length / data.length;
-      if (packed) dc.send(JSON.stringify({ t: 'z', n: packed.length, raw: raw.length }));
-      for (let i = 0; i < data.length; i += chunk) {
-        if (dc.bufferedAmount > HIGH) await drained(dc);
-        const piece = data.subarray(i, i + chunk);
-        dc.send(piece);
-        wire += piece.length;
-        sent.n += piece.length * sent.scale;
+    let next;
+    for (let off = 0; off < file.size; off += BLOCK) {
+      const data = await (next ?? prepare(off));
+      const end = off + BLOCK;
+      // Only read ahead ourselves when the worker isn't already doing so.
+      next = !pending && end < file.size ? prepare(end) : null;
+      await send(data, Math.min(BLOCK, file.size - off));
+      if (!next && pending) {
+        const second = await pending;
+        pending = null;
+        if (second) {
+          off = end;
+          await send(second, Math.min(BLOCK, file.size - off));
+        } else {
+          worker.terminate();
+          worker = null; // loop retries that slice on the page
+        }
       }
-      off = end;
     }
     dc.send(JSON.stringify({ t: 'done' }));
   } finally {
+    worker?.terminate();
     clearInterval(sampler);
   }
 }
