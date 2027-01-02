@@ -1554,6 +1554,7 @@ async function pump(dc, file, chunk, sent, zip) {
     dc.send(JSON.stringify({ t: 'done' }));
   } finally {
     worker?.terminate();
+    worker = null; // a read started before cancellation must not spawn a worker later
     clearInterval(sampler);
   }
 }
